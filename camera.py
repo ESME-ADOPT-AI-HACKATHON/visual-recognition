@@ -1,6 +1,7 @@
 """Sources d'images : webcam (index), RealSense ("rs") ou fichier vidéo."""
 import os
 import threading
+from pathlib import Path
 
 import cv2
 
@@ -32,6 +33,16 @@ def frames(source):
             yield img
 
 
+def capture_indices():
+    """Numéros /dev/videoN qui donnent des images : chaque webcam crée aussi une entrée de
+    métadonnées (index 1 dans sysfs) qu'OpenCV ne peut pas ouvrir."""
+    out = []
+    for d in sorted(Path("/sys/class/video4linux").glob("video*"), key=lambda p: int(p.name[5:])):
+        if (d / "index").read_text().strip() == "0":
+            out.append(int(d.name[5:]))
+    return out
+
+
 def _webcam(index):
     """Lit la webcam dans un fil séparé et ne rend que l'image la plus récente : pas de retard qui
     s'accumule quand le traitement est plus lent que la caméra (sans toucher aux tampons du pilote,
@@ -45,7 +56,10 @@ def _webcam(index):
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
         if not cap.isOpened():
-            state["err"] = f"Caméra {index} introuvable (sous WSL2 : usbipd attach, voir README)."
+            ok = capture_indices()
+            state["err"] = (f"Caméra {index} introuvable. Caméras utilisables : --source "
+                            f"{' ou '.join(map(str, ok))}" if ok else
+                            f"Caméra {index} introuvable (sous WSL2 : usbipd attach, voir README).")
         while cap.isOpened():
             ok, img = cap.read()
             if not ok:
