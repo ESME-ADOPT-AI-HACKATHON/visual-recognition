@@ -34,7 +34,11 @@ Si `/dev/video*` existe mais n'est pas accessible : `sudo usermod -aG video $USE
 
 ## Angle des objets (`object_angle.py`)
 
-1. **Setup** : montrer l'objet à la caméra, **cliquer dessus** (rectangle auto via YOLO-seg) ou touche **`m`** pour dessiner le rectangle à la main, puis taper son nom (ex. `bouteille`) + Entrée → son angle actuel = **0°**.
+1. **Setup** : montrer l'objet à la caméra, puis
+   - **cliquer** sur un objet détecté par YOLO (rectangle auto via YOLO-seg), ou
+   - **glisser la souris** autour de **n'importe quel objet**, même non détecté : la silhouette est extraite dans le rectangle (GrabCut, affichée en jaune).
+
+   Taper son nom (ex. `bouteille`) + Entrée → son angle actuel = **0°**.
 2. **Suivi** (touche **`t`**) : affiche l'angle de chaque objet (en degrés, + = anti-horaire), en rouge au-delà de `--alert` (15° par défaut). `z` remet à 0, `d` supprime le dernier objet, `q` quitte.
 
 ```bash
@@ -42,4 +46,10 @@ python object_angle.py --source 0            # webcam
 python object_angle.py --source 0 --track    # reprendre les objets enregistrés (data/objects/)
 ```
 
-YOLO sert à **trouver** l'objet ; l'angle vient de la comparaison des points ORB avec la référence (précis, ±180°), avec en secours l'axe du masque de segmentation (objets peu texturés, moins précis). Seule la rotation **dans le plan de l'image** est mesurée.
+- **Où est l'objet ?** YOLO s'il connaît la classe, sinon sa **couleur** (CamShift, couleurs apprises face au fond à l'enregistrement), recalé par ORB.
+- **Quel angle ?** ORB (détails visuels comparés à la référence : précis, ±180°) ; pour un objet uni, axe de la silhouette (masque YOLO-seg ou couleur).
+- Seule la rotation **dans le plan de l'image** est mesurée.
+- En passant en suivi, un objet uni non reconnu par YOLO doit être **à l'endroit où il a été enregistré** (le tracker part de là).
+- L'objet doit **contraster en couleur avec le fond**.
+- Lent ? `--imgsz 320` (YOLO ~2x plus rapide). Le nombre d'images/s est affiché en haut à droite.
+- Sauvegarde : `data/objects/objects.json` (copie de secours `objects.json.bak` avant chaque écriture).
