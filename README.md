@@ -46,7 +46,10 @@ python object_angle.py --source 0            # webcam
 python object_angle.py --source 0 --track    # reprendre les objets enregistrés (data/objects/)
 ```
 
-- **Où est l'objet ?** YOLO s'il connaît la classe, sinon sa **couleur** (CamShift, couleurs apprises face au fond à l'enregistrement), recalé par ORB.
+Code : `object_angle.py` (fenêtre, souris, touches) · `tracking.py` (vision : référence, couleur, ORB, angle, anti-bruit) · `store.py` (sauvegarde) · `camera.py` (webcam / RealSense / vidéo).
+
+- **Où est l'objet ?** YOLO s'il connaît la classe, sinon sa **couleur** (CamShift, couleurs apprises face au fond à l'enregistrement), recalé par ORB. Perdu, il est recherché dans toute l'image.
+- **Bruit :** les pixels blancs/gris/noirs (teinte non fiable) sont ignorés ; un objet dont la couleur ne se distingue pas du fond (bouteille transparente...) n'est pas suivi par couleur. L'angle suit la médiane des 3 dernières mesures ; un objet disparu reste affiché 5 images (`?`) avant d'être `perdu`.
 - **Quel angle ?** ORB (détails visuels comparés à la référence : précis, ±180°) ; pour un objet uni, axe de la silhouette (masque YOLO-seg ou couleur).
 - Seule la rotation **dans le plan de l'image** est mesurée.
 - En passant en suivi, un objet uni non reconnu par YOLO doit être **à l'endroit où il a été enregistré** (le tracker part de là).
