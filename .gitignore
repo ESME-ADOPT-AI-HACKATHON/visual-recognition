@@ -1,0 +1,17 @@
+# Journal de bord privé (non versionné)
+JOURNAL.md
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Poids de modèles / données lourdes
+*.pt
+*.pth
+*.onnx
+*.engine
+*.safetensors
+data/
+checkpoints/
