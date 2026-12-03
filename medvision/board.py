@@ -7,12 +7,13 @@ préférence), on les garde dans data/board.json, et on ne les recalcule qu'à l
 """
 import json
 import math
-from pathlib import Path
 
 import cv2
 import numpy as np
 
-FILE = Path(__file__).parent / "data" / "board.json"
+from .config import DATA_DIR
+
+FILE = DATA_DIR / "board.json"
 N_CELLS = 9
 MIN_SAT, MIN_VAL = 110, 60   # pâte colorée ; bandes blanches et bois en dessous
 GAP = 0.06                   # écart max entre deux cases voisines (fraction de la taille de l'image)
@@ -149,22 +150,3 @@ class Board:
             cv2.putText(vis, str(i + 1), (cx - 10, cy + 10), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (255, 255, 255), 2)
         return vis
 
-
-def object_size(w, h, axis, ratio=0.25):
-    """(longueur, largeur) d'un objet allongé à partir de son carré YOLO (w, h) et de son axe (degrés).
-
-    Le carré d'un objet L x l tourné de a vaut w = L|cos a| + l|sin a|, h = L|sin a| + l|cos a| : on résout.
-    Près de 45° le système ne se résout pas (w ≈ h) : on prend alors le rapport largeur/longueur `ratio`
-    (vu sur les images précédentes, sinon 0,25). Renvoie aussi True si la mesure est fiable (pour apprendre `ratio`).
-    """
-    if axis is None:
-        return max(w, h), min(w, h), False
-    c, s = abs(math.cos(math.radians(axis))), abs(math.sin(math.radians(axis)))
-    d = c * c - s * s
-    if abs(d) > 0.35:  # à moins de ~35° de l'horizontale ou de la verticale
-        L, l = (w * c - h * s) / d, (h * c - w * s) / d
-        if L > 0:
-            l = min(max(l, 0.0), L)
-            return L, l, abs(d) > 0.5
-    L = (w + h) / ((c + s) * (1 + ratio))
-    return L, ratio * L, False

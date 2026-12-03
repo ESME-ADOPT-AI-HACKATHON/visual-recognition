@@ -9,7 +9,7 @@ apprendrait à YOLO à reconnaître le cadre, pas l'objet. Donc :
   * photos sans annotation (New_bandage, New_seringue, planche colorée) : boîtes trouvées par le modèle
     précédent, vérifiées à l'œil, rangées dans datasets/annotations_auto/<dossier>/ ; 1 image sur 5 en val.
 
-    python tools/build_medical_dataset.py datasets/gdrive_raw/drive_20261203 "datasets/gdrive_raw/drive_20261203d/Archives photos"
+    python training/build_dataset.py datasets/gdrive_raw/drive_20261203 "datasets/gdrive_raw/drive_20261203d/Archives photos"
 
 Sparadrap (Photo surgical tape, 175 photos) : boîtes trouvées par YOLO-World (zero-shot, « box / tape dispenser /
 plastic case »), vérifiées à l'œil, dans datasets/annotations_auto/. Les négatifs COCO (neg_coco_*) ne sont que
