@@ -1,17 +1,21 @@
-# Journal de bord privé (non versionné)
-JOURNAL.md
+# # Journal de bord privé (non versionné)
 
-# Python
-__pycache__/
-*.pyc
-.venv/
-venv/
+# JOURNAL.md
 
-# Poids de modèles / données lourdes
-*.pt
-*.pth
-*.onnx
-*.engine
-*.safetensors
-data/
-checkpoints/
+# # Python
+# __pycache__/
+# *.pyc
+# .venv/
+# venv/
+
+# # Poids de modèles / données lourdes
+# *.pt
+# *.pth
+# *.onnx
+# *.engine
+# *.safetensors
+# data/
+# checkpoints/
+# datasets/
+# runs/
+# runs_medical.log

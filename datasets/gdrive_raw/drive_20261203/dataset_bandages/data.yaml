@@ -1,0 +1,6 @@
+path: C:/Users/mathy/Downloads/Bandage/bandages_annotees
+train: images/train
+val: images/val
+names:
+  0: seringue
+  1: bandage
