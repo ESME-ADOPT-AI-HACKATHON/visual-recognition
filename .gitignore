@@ -1,6 +1,19 @@
-# On ignore tout...
-/*
-# ...sauf ces fichiers
-!/.gitignore
-!/medical_angle.py
-!/yolo_test.py
+# Journal de bord privé (non versionné)
+JOURNAL.md
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Données / entraînement (lourd, régénérable)
+datasets/
+runs/
+data/
+*.log
+
+# Poids de modèles : seul notre modèle entraîné est versionné
+# (yolo26n*.pt et *.onnx se téléchargent automatiquement)
+models/*
+!models/medical.pt
