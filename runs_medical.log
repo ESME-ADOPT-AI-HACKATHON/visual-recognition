@@ -1,51 +1,0 @@
-Ultralytics 8.4.225 🚀 Python-3.10.12 torch-2.14.1+cu130 CUDA:0 (NVIDIA GeForce RTX 3050 Laptop GPU, 4096MiB)
-[34m[1mengine/trainer: [0magnostic_nms=False, amp=True, angle=1.0, augment=False, auto_augment=randaugment, batch=16, bgr=0.0, box=7.5, cache=False, cfg=None, channels_last=None, classes=None, close_mosaic=10, cls=0.5, cls_pw=0.0, cls_remap=True, compile=False, conf=None, copy_paste=0.0, copy_paste_mode=flip, cos_lr=False, cutmix=0.0, data=/home/leynaick/HACKATON/visual-recognition/datasets/medical/data.yaml, degrees=180, deterministic=True, device=0, dfl=1.5, dgrad=0.5, dis=6.0, distill_model=None, dlam=1.0, dlog=1.0, dnn=False, dropout=0.0, dynamic=False, embed=None, epochs=100, erasing=0.4, exist_ok=True, fliplr=0.5, flipud=0.5, format=torchscript, fraction=1.0, freeze=None, hsv_h=0.015, hsv_s=0.7, hsv_v=0.4, imgsz=640, iou=None, kobj=1.0, line_width=None, lr0=0.01, lrf=0.01, mask_ratio=4, max_det=300, mixup=0.0, mode=train, model=/home/leynaick/HACKATON/visual-recognition/models/yolo26n.pt, momentum=0.937, mosaic=1.0, multi_scale=0.0, name=medical, nbs=64, nms=None, opset=None, optimize=False, optimizer=auto, overlap_mask=True, patience=30, perspective=0.0, plots=True, pose=12.0, pretrained=True, profile=False, project=/home/leynaick/HACKATON/visual-recognition/runs, quantize=None, rect=False, resume=False, retina_masks=False, rle=1.0, save=True, save_conf=False, save_crop=False, save_dir=/home/leynaick/HACKATON/visual-recognition/runs/medical, save_frames=False, save_json=False, save_period=-1, save_txt=False, scale=0.5, seed=0, shear=0.0, show=False, show_boxes=True, show_conf=True, show_labels=True, simplify=True, single_cls=False, source=None, split=val, stream_buffer=False, task=detect, tile=False, tile_overlap=0.2, time=None, tracker=tracktrack.yaml, translate=0.1, val=True, verbose=False, vid_stride=1, visualize=False, warmup_bias_lr=0.1, warmup_epochs=3.0, warmup_momentum=0.8, weight_decay=0.0005, workers=4, workspace=None
-[KDownloading https://ultralytics.com/assets/Arial.ttf to '/home/leynaick/.config/Ultralytics/Arial.ttf': 100% ━━━━━━━━━━━━ 755.1KB 9.3MB/s 0.1s
-Overriding model.yaml nc=80 with nc=2
-
-                   from  n    params  module                                       arguments                     
-  0                  -1  1       464  ultralytics.nn.modules.conv.Conv             [3, 16, 3, 2]                 
-  1                  -1  1      4672  ultralytics.nn.modules.conv.Conv             [16, 32, 3, 2]                
-  2                  -1  1      6640  ultralytics.nn.modules.block.C3k2            [32, 64, 1, False, 0.25]      
-  3                  -1  1     36992  ultralytics.nn.modules.conv.Conv             [64, 64, 3, 2]                
-  4                  -1  1     26080  ultralytics.nn.modules.block.C3k2            [64, 128, 1, False, 0.25]     
-  5                  -1  1    147712  ultralytics.nn.modules.conv.Conv             [128, 128, 3, 2]              
-  6                  -1  1     87040  ultralytics.nn.modules.block.C3k2            [128, 128, 1, True]           
-  7                  -1  1    295424  ultralytics.nn.modules.conv.Conv             [128, 256, 3, 2]              
-  8                  -1  1    346112  ultralytics.nn.modules.block.C3k2            [256, 256, 1, True]           
-  9                  -1  1    164608  ultralytics.nn.modules.block.SPPF            [256, 256, 5, 3, True]        
- 10                  -1  1    249728  ultralytics.nn.modules.block.C2PSA           [256, 256, 1]                 
- 11                  -1  1         0  torch.nn.modules.upsampling.Upsample         [None, 2, 'nearest']          
- 12             [-1, 6]  1         0  ultralytics.nn.modules.conv.Concat           [1]                           
- 13                  -1  1    119808  ultralytics.nn.modules.block.C3k2            [384, 128, 1, True]           
- 14                  -1  1         0  torch.nn.modules.upsampling.Upsample         [None, 2, 'nearest']          
- 15             [-1, 4]  1         0  ultralytics.nn.modules.conv.Concat           [1]                           
- 16                  -1  1     34304  ultralytics.nn.modules.block.C3k2            [256, 64, 1, True]            
- 17                  -1  1     36992  ultralytics.nn.modules.conv.Conv             [64, 64, 3, 2]                
- 18            [-1, 13]  1         0  ultralytics.nn.modules.conv.Concat           [1]                           
- 19                  -1  1     95232  ultralytics.nn.modules.block.C3k2            [192, 128, 1, True]           
- 20                  -1  1    147712  ultralytics.nn.modules.conv.Conv             [128, 128, 3, 2]              
- 21            [-1, 10]  1         0  ultralytics.nn.modules.conv.Concat           [1]                           
- 22                  -1  1    463104  ultralytics.nn.modules.block.C3k2            [384, 256, 1, True, 0.5, True]
- 23        [16, 19, 22]  1    241956  ultralytics.nn.modules.head.Detect           [2, 1, True, [64, 128, 256]]  
-YOLO26n summary: 260 layers, 2,504,580 parameters, 2,504,580 gradients, 5.9 GFLOPs
-
-Transferred 696/708 items from pretrained weights
-[34m[1mAMP: [0mrunning Automatic Mixed Precision (AMP) checks...
-[34m[1mAMP: [0mchecks passed ✅
-[34m[1mtrain: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 2789.6±679.1 MB/s, size: 145.4 KB)
-[K[34m[1mtrain: [0mScanning /home/leynaick/HACKATON/visual-recognition/datasets/medical/labels/train... 101 images, 0 backgrounds, 0 corrupt: 42% ━━━━━─────── 101/237 297.4it/s 0.1s<0.5s[K[34m[1mtrain: [0mScanning /home/leynaick/HACKATON/visual-recognition/datasets/medical/labels/train... 223 images, 0 backgrounds, 0 corrupt: 94% ━━━━━━━━━━━─ 223/237 558.3it/s 0.2s<0.0s[K[34m[1mtrain: [0mScanning /home/leynaick/HACKATON/visual-recognition/datasets/medical/labels/train... 237 images, 0 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 237/237 1.1Kit/s 0.2s
-[34m[1mtrain: [0mNew cache created: /home/leynaick/HACKATON/visual-recognition/datasets/medical/labels/train.cache
-[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 1797.3±528.7 MB/s, size: 122.3 KB)
-[K[34m[1mval: [0mScanning /home/leynaick/HACKATON/visual-recognition/datasets/medical/labels/val... 60 images, 0 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 60/60 1.1Kit/s 0.1s
-[34m[1mval: [0mNew cache created: /home/leynaick/HACKATON/visual-recognition/datasets/medical/labels/val.cache
-[34m[1moptimizer:[0m 'optimizer=auto' found, ignoring 'lr0=0.01' and determining best 'optimizer' and 'lr0' automatically... 
-[34m[1moptimizer:[0m AdamW(lr=0.001667, momentum=0.9) with parameter groups 114 weight(decay=0.0), 126 weight(decay=0.0005), 126 bias(decay=0.0)
-Plotting labels to /home/leynaick/HACKATON/visual-recognition/runs/medical/labels.jpg... 
-Using 237 train, 60 val images for fraction=1.0 at imgsz=640
-Using 4 dataloader workers
-Logging results to [1m/home/leynaick/HACKATON/visual-recognition/runs/medical[0m
-Starting training for 100 epochs...
-
-      Epoch    GPU_mem   box_loss   cls_loss    l1_loss  Instances       Size
-[K      1/100       2.4G      2.304      13.09    0.04216         47        640: 0% ──────────── 0/15  6.1s[K      1/100       2.4G      2.304      13.09    0.04216         47        640: 6% ╸─────────── 1/15 1.8it/s 6.3s<7.7s[K      1/100      2.51G      2.123      13.91    0.04023         38        640: 6% ╸─────────── 1/15 1.3it/s 6.5s<11.0s[K      1/100      2.51G      2.064      14.76    0.03833         37        640: 13% ━╸────────── 2/15 2.0it/s 6.7s<6.4s[K      1/100      2.51G      2.038      13.96    0.03757         50        640: 20% ━━────────── 3/15 2.6it/s 7.0s<4.6s[K      1/100      2.51G      2.051      13.84    0.03804         46        640: 26% ━━━───────── 4/15 3.7it/s 7.1s<3.0s[K      1/100      2.51G      2.045       13.8    0.03757         43        640: 33% ━━━━──────── 5/15 4.5it/s 7.3s<2.2s[K      1/100      2.52G      2.045      13.73    0.03696         46        640: 40% ━━━━╸─────── 6/15 4.7it/s 7.5s<1.9s[K      1/100      2.52G      2.057      13.65    0.03817         46        640: 46% ━━━━━╸────── 7/15 5.2it/s 7.6s<1.5s[K      1/100      2.52G      2.065       13.6    0.03902         48        640: 53% ━━━━━━────── 8/15 5.5it/s 7.8s<1.3s[K      1/100      2.52G      2.077      13.74    0.03981         42        640: 60% ━━━━━━━───── 9/15 5.7it/s 8.0s<1.0s[K      1/100      2.52G      2.069      13.58    0.03946         47        640: 66% ━━━━━━━━──── 10/15 5.9it/s 8.1s<0.8s[K      1/100      2.52G      2.051      13.68    0.03898         43        640: 73% ━━━━━━━━╸─── 11/15 5.8it/s 8.3s<0.7s[K      1/100      2.52G      2.048       13.7    0.03918         45        640: 80% ━━━━━━━━━╸── 12/15 5.9it/s 8.5s<0.5s[K      1/100      2.52G      2.045      13.62    0.03897         48        640: 86% ━━━━━━━━━━── 13/15 5.8it/s 8.6s<0.3s[K      1/100      2.52G       2.03      13.42    0.03846         39        640: 93% ━━━━━━━━━━━─ 14/15 4.4it/s 9.6s<0.2s[K      1/100      2.52G       2.03      13.42    0.03846         39        640: 100% ━━━━━━━━━━━━ 15/15 1.6it/s 9.6s

@@ -1,7 +1,0 @@
-path: C:/Users/mathy/Downloads/Photos ciseaux-20261202T213305Z-1-001/Photos ciseaux/ciseaux_annotes
-train: images/train
-val: images/val
-names:
-  0: seringue
-  1: bandage
-  2: ciseaux

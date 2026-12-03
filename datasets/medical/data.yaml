@@ -1,7 +1,0 @@
-path: /home/leynaick/HACKATON/visual-recognition/datasets/medical
-train: images/train
-val: images/val
-names:
-  0: seringue
-  1: bandage
-  2: ciseaux

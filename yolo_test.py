@@ -7,7 +7,7 @@
     python yolo_test.py --source dossier/ --save sortie/   # sans fenêtre : images annotées écrites
     python yolo_test.py --eval                             # scores sur la validation (mAP, précision, rappel)
 
-Échap / q = quitter.
+Échap / q = quitter. Suivre un objet : voir track_medical.py.
 """
 import argparse
 from pathlib import Path
