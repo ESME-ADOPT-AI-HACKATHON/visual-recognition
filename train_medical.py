@@ -1,4 +1,4 @@
-"""Entraîne YOLO26n à reconnaître seringue / bandage / ciseaux (datasets/medical ;
+"""Entraîne YOLO26n à reconnaître seringue / bandage / ciseaux / sparadrap (datasets/medical ;
 les images neg_coco_* sans étiquette = exemples négatifs : gens, visages, pièces, voir tools/build_medical_dataset.py).
 
     python train_medical.py                 # -> models/medical.pt

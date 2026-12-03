@@ -17,3 +17,6 @@ data/
 # (yolo26n*.pt et *.onnx se téléchargent automatiquement)
 models/*
 !models/medical.pt
+
+# Poids pré-entraînés téléchargés (CLIP, etc.) : trop lourds pour GitHub
+weights/
