@@ -1,4 +1,4 @@
-"""Construit datasets/medical (YOLO, 3 classes : seringue, bandage, ciseaux) depuis l'export Drive.
+"""Construit datasets/medical (YOLO, 3 classes : syringe, bandage, scissors) depuis l'export Drive.
 
 Les images annotées du Drive ont leurs boîtes DESSINÉES dans les pixels : entraîner dessus
 apprendrait à YOLO à reconnaître le cadre, pas l'objet. Donc :
@@ -19,7 +19,9 @@ import cv2
 import numpy as np
 
 OUT = Path(__file__).resolve().parent.parent / "datasets" / "medical"
-NAMES = {0: "seringue", 1: "bandage", 2: "ciseaux"}
+NAMES = {0: "syringe", 1: "bandage", 2: "scissors"}
+# noms des sources Drive (en français) -> noms anglais dans datasets/medical
+EN = {"seringue": "syringe", "ciseaux": "scissors"}
 WITH_ORIGINALS = {"dataset_seringues": "archive_photo_seringues", "dataset_ciseaux": "Photos ciseaux"}
 MAX_SIDE = 1280
 AUTO_LABELS = Path(__file__).resolve().parent.parent / "datasets" / "annotations_auto"
@@ -61,6 +63,8 @@ def erase_drawn_box(img, label):
 
 
 def save(img, label, split, name):
+    for fr, en in EN.items():
+        name = name.replace(fr, en)
     s = min(1.0, MAX_SIDE / max(img.shape[:2]))
     if s < 1:
         img = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)

@@ -1,6 +1,23 @@
 # visual-recognition
 visual recognition (HSV saturation, torch, etc ....)
 aaaah
+## Programme principal : `medical_angle.py`
+
+```bash
+python medical_angle.py --source 0        # webcam (rs = RealSense, vidéo, ou dossier de photos)
+```
+
+Pour chaque objet médical détecté (seringue, bandage, ciseaux), métadonnées dans `MedObject.meta`
+et une ligne dans le terminal :
+
+```
+syringe angle -83 deg (rot +0.4), x: 398, y: 362, case 7
+```
+
+- **angle** : axe de l'objet dans l'image (degrés, anti-horaire, 0 = horizontal, ambigu à 180°) ; **rot** : rotation depuis la référence (`z` = remise à 0).
+- **x, y** : centre de l'objet en pixels.
+- **case** : case de la planche colorée, 1 à 9 : case 1 en bas à droite, 2 à sa gauche, etc., rangée par rangée vers le haut (`board.py`). Les cases sont repérées automatiquement dès que les 9 sont visibles, puis gardées dans `data/board.json` (image de contrôle `data/board_cells.jpg`). **`b`** = les repérer de nouveau, planche entière et vide de préférence, à refaire si la caméra ou la planche bouge. `case ?` = planche pas encore repérée.
+
 ## Setup YOLO26
 
 ```bash

@@ -70,7 +70,7 @@ def main():
         if not is_stream:
             print(name, found or "rien")
         s = min(1.0, 900 / max(vis.shape[:2]))  # photos de téléphone : à l'échelle de l'écran
-        cv2.imshow("seringue / bandage", cv2.resize(vis, None, fx=s, fy=s))
+        cv2.imshow("syringe / bandage / scissors", cv2.resize(vis, None, fx=s, fy=s))
         if cv2.waitKey(1 if is_stream else 0) & 0xFF in (27, ord("q")):
             break
     cv2.destroyAllWindows()

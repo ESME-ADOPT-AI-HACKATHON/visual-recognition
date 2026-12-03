@@ -9,16 +9,25 @@ Pour chaque objet détecté :
             z = la position actuelle devient 0. ORB (détails visuels, ±180°) si l'objet est assez
             texturé, sinon l'axe suivi en continu.
 En rouge au-delà de --alert degrés de rotation.
+  * case  : case de la planche colorée (1 = en bas à droite, 2 à sa gauche, etc. vers le haut), voir board.py.
+            Cases repérées une fois (planche vide de préférence) et gardées dans data/board.json ;
+            b = les repérer de nouveau (à faire si la caméra ou la planche a bougé).
+
+Métadonnées de chaque objet : MedObject.meta, ex.
+    {"objet": "seringue", "angle": 50.0, "rot": 3.2, "x": 52, "y": 105, "case": 3, "conf": 0.91}
+(x, y = centre en pixels ; angle = axe en degrés ; case = None hors planche ou planche non repérée). Une ligne est écrite dans
+le terminal quand un objet change de case, sinon au plus une fois par --print-every secondes.
 
     python medical_angle.py --source 0                  # webcam (rs = RealSense, ou vidéo)
     python medical_angle.py --source dossier/           # photos : axe seulement (touche = suivante)
     python medical_angle.py --source 0 --alert 30
 
 Têtes écartées comme dans track_medical.py (--no-face pour désactiver).
-Touches : z = remettre à 0 les objets visibles, q / Échap = quitter.
+Touches : z = remettre à 0 les objets visibles, b = repérer les cases, q / Échap = quitter.
 """
 import argparse
 import math
+import time
 from collections import deque
 from pathlib import Path
 
@@ -28,6 +37,7 @@ import torch
 from ultralytics import YOLO
 
 import camera
+from board import Board
 from track_medical import Faces, on_head
 from tracking import box_corners, make_reference, orb_rotation, square_mask, wrap180
 from yolo_test import IMAGES, stills
@@ -77,11 +87,31 @@ def orientation(img, box):
 class MedObject:
     """Un objet par classe : référence (angle 0), rotation depuis la référence."""
 
-    def __init__(self, cls):
+    def __init__(self, cls, name=None):
         self.cls, self.ref, self.ref_axis = cls, None, None
         self.box = self.axis = self.delta = None
         self.src, self.miss = "", 0
+        self.name, self.cell, self.conf = name or str(cls), None, 0.0
+        self.printed_cell, self.printed_at = None, 0.0
         self.recent = deque(maxlen=WINDOW)
+
+    @property
+    def meta(self):
+        """Métadonnées de l'objet (None s'il n'est pas vu)."""
+        if self.box is None:
+            return None
+        x1, y1, x2, y2 = self.box
+        r = lambda v: None if v is None else round(float(v), 1)
+        return {"objet": self.name, "angle": r(self.axis), "rot": r(self.delta),
+                "x": int((x1 + x2) / 2), "y": int((y1 + y2) / 2), "case": self.cell, "conf": round(self.conf, 2)}
+
+    def describe(self, board_ok=True, rot=True):
+        m = self.meta
+        angle = "--" if m["angle"] is None else f"{m['angle']:+.0f}"
+        rot = "" if (not rot or m["rot"] is None) else f" (rot {m['rot']:+.1f})"
+        case = "case ? (planche non repérée)" if not board_ok else (
+            "hors planche" if m["case"] is None else f"case {m['case']}")
+        return f"{m['objet']} angle {angle} deg{rot}, x: {m['x']}, y: {m['y']}, {case}"
 
     def set_reference(self, frame, box, axis):
         # points ORB pris dans une bande le long de l'axe, pas dans les coins du carré (= fond, qui ne tourne pas)
@@ -105,7 +135,7 @@ class MedObject:
                 self.recent.clear()
             return
         box = [int(v) for v in det[0]]
-        self.miss, self.box = 0, box
+        self.miss, self.box, self.conf = 0, box, float(det[1])
         self.axis = orientation(frame, box)
         if self.ref is None:
             if self.axis is not None:
@@ -148,6 +178,7 @@ def main():
     ap.add_argument("--alert", type=float, default=15.0, help="rotation (degrés) au-delà de laquelle on passe en rouge")
     ap.add_argument("--imgsz", type=int, default=640)
     ap.add_argument("--no-face", action="store_true", help="ne pas écarter les détections posées sur une tête")
+    ap.add_argument("--print-every", type=float, default=1.0, help="secondes entre deux lignes de métadonnées d'un objet")
     args = ap.parse_args()
 
     model = YOLO(args.model)
@@ -157,14 +188,31 @@ def main():
     is_stream = args.source == "rs" or args.source.isdigit() or (
         not Path(args.source).is_dir() and Path(args.source).suffix.lower() not in IMAGES)
     frames = ((None, f) for f in camera.frames(args.source)) if is_stream else stills(args.source)
-    objs = {c: MedObject(c) for c in model.names}
+    objs = {c: MedObject(c, model.names[c]) for c in model.names}
+    board = Board.load() if is_stream else Board()
+    if board.ok:
+        print("Cases de la planche chargées depuis data/board.json ; b = les repérer de nouveau.")
+    elif is_stream:
+        print("Cases de la planche pas encore repérées : repérage automatique dès que les 9 cases sont visibles.")
     tick, fps = cv2.getTickCount(), 0.0
+
+    def calibrate(frame, quiet=False):
+        if board.calibrate(frame):
+            board.save()
+            cv2.imwrite(str(ROOT / "data" / "board_cells.jpg"), board.draw(frame))
+            print("Cases repérées et gardées dans data/board.json (contrôle : data/board_cells.jpg).")
+        elif not quiet:
+            print("Repérage raté : il faut voir les 9 cases (planche entière, vide de préférence). Anciennes cases gardées.")
 
     for name, frame in frames:
         if not is_stream:
             s = min(1.0, 900 / max(frame.shape[:2]))  # photos de téléphone : à l'échelle de l'écran
             frame = cv2.resize(frame, None, fx=s, fy=s)
-            objs = {c: MedObject(c) for c in model.names}  # photos indépendantes : pas de référence
+            objs = {c: MedObject(c, model.names[c]) for c in model.names}  # photos indépendantes : pas de référence
+            board = Board()
+            board.calibrate(frame)  # chaque photo a sa planche ; pas de case si les 9 ne sont pas visibles
+        elif not board.ok:
+            calibrate(frame, quiet=True)
         r = model.predict(frame, conf=args.conf, imgsz=args.imgsz, device=device, verbose=False)[0]
         heads = faces.heads(frame) if faces else []
         best = {}  # classe -> (box, conf) la plus sûre, hors têtes
@@ -182,6 +230,11 @@ def main():
             if o.box is None:
                 continue
             seen = o.miss == 0
+            o.cell = board.cell_of(o.box, frame.shape) if board.ok else None
+            now_s = time.monotonic()
+            if seen and is_stream and (o.cell != o.printed_cell or now_s - o.printed_at >= args.print_every):
+                print(o.describe(board.ok))
+                o.printed_cell, o.printed_at = o.cell, now_s
             alert = o.delta is not None and abs(o.delta) > args.alert
             color = (RED if alert else GREEN) if seen else ORANGE
             x1, y1, x2, y2 = (int(v) for v in o.box)
@@ -190,9 +243,10 @@ def main():
                 draw_axis(vis, o.box, o.axis, color)
             axis = "--" if o.axis is None else f"{o.axis:+.0f}"
             delta = "" if (not is_stream or o.delta is None) else f"  rot {o.delta:+.1f} ({o.src})"
-            put(vis, f"{model.names[c]} axe {axis}{delta}", (x1, max(18, y1 - 8)), color)
+            case = "" if o.cell is None else f"  case {o.cell}"
+            put(vis, f"{model.names[c]} axe {axis}{delta}{case}", (x1, max(18, y1 - 8)), color)
             if not is_stream:
-                print(name, model.names[c], f"conf {best[c][1]:.2f}", f"axe {axis} deg")
+                print(name, o.describe(board.ok, rot=False), f"conf {o.conf:.2f}")
 
         for i, (c, o) in enumerate(objs.items()):
             state = ("pas vu" if o.ref is None else "perdu") if o.box is None else (
@@ -202,7 +256,7 @@ def main():
         now = cv2.getTickCount()
         fps, tick = 0.9 * fps + 0.1 * cv2.getTickFrequency() / (now - tick), now
         if is_stream:
-            put(vis, f"{fps:.0f} img/s   z = remettre a 0", (10, 25), WHITE, 0.55)
+            put(vis, f"{fps:.0f} img/s   z = remettre a 0   b = cases", (10, 25), WHITE, 0.55)
         cv2.imshow("angle medical", vis)
         key = cv2.waitKey(1 if is_stream else 0) & 0xFF
         if key in (27, ord("q")):
@@ -212,6 +266,8 @@ def main():
                 if o.miss == 0 and o.box is not None and o.axis is not None:
                     o.set_reference(frame, o.box, o.axis)
             print("Angles remis à 0 pour les objets visibles.")
+        if key == ord("b"):
+            calibrate(frame)
     cv2.destroyAllWindows()
 
 
