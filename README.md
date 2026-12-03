@@ -11,12 +11,13 @@ Pour chaque objet médical détecté (seringue, bandage, ciseaux), métadonnées
 et une ligne dans le terminal :
 
 ```
-syringe angle -83 deg (rot +0.4), x: 398, y: 362, case 7
+syringe angle -83 deg (rot +0.4), x: 398, y: 362, case 1, taille ~138x33 mm
 ```
 
 - **angle** : axe de l'objet dans l'image (degrés, anti-horaire, 0 = horizontal, ambigu à 180°) ; **rot** : rotation depuis la référence (`z` = remise à 0).
 - **x, y** : centre de l'objet en pixels.
 - **case** : case de la planche colorée, 1 à 9 : case 1 en bas à droite, 2 à sa gauche, etc., rangée par rangée vers le haut (`board.py`). Les cases sont repérées automatiquement dès que les 9 sont visibles, puis gardées dans `data/board.json` (image de contrôle `data/board_cells.jpg`). **`b`** = les repérer de nouveau, planche entière et vide de préférence, à refaire si la caméra ou la planche bouge. `case ?` = planche pas encore repérée.
+- **taille** (`longueur_mm`, `largeur_mm`) : approximative. Échelle tirée de la planche (390 x 268 mm, cadre de ~17/12 mm compris, réglable en haut de `board.py`), longueur/largeur déduites du carré YOLO et de l'angle. Le carré YOLO a un peu de marge : la taille est un peu surestimée (~10-15 %). Caméra supposée au-dessus de la planche.
 
 ## Setup YOLO26
 

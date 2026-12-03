@@ -6,6 +6,7 @@ Un objet posé peut cacher une case entière : on repère donc les cases une foi
 préférence), on les garde dans data/board.json, et on ne les recalcule qu'à la demande.
 """
 import json
+import math
 from pathlib import Path
 
 import cv2
@@ -15,6 +16,9 @@ FILE = Path(__file__).parent / "data" / "board.json"
 N_CELLS = 9
 MIN_SAT, MIN_VAL = 110, 60   # pâte colorée ; bandes blanches et bois en dessous
 GAP = 0.06                   # écart max entre deux cases voisines (fraction de la taille de l'image)
+BOARD_MM = (390.0, 268.0)    # planche entière (cadre en bois compris), environ
+FRAME_MM = (17.0, 12.0)      # largeur du cadre de chaque côté (mesurée sur photo : zone colorée ≈ 91 % de la planche)
+INNER_MM = (BOARD_MM[0] - 2 * FRAME_MM[0], BOARD_MM[1] - 2 * FRAME_MM[1])  # zone des cases ≈ 356 x 244 mm
 ROW_TOL = 0.15               # même rangée si le bas des cases diffère de moins de 15 % de la hauteur de la planche
 
 
@@ -70,6 +74,15 @@ class Board:
     def __init__(self, cells=None, shape=None):
         self.cells = cells or []   # polygones, index 0 = case 1
         self.shape = shape         # (h, w) de l'image de repérage
+        self.mm_per_px = self._scale()
+
+    def _scale(self):
+        """mm par pixel : surface de la zone des cases (enveloppe) face à sa surface réelle. Caméra au-dessus,
+        perspective ignorée : approximatif (quelques %)."""
+        if not self.cells:
+            return None
+        hull = cv2.convexHull(np.vstack(self.cells).astype(np.int32))
+        return math.sqrt(INNER_MM[0] * INNER_MM[1] / max(cv2.contourArea(hull), 1.0))
 
     @property
     def ok(self):
@@ -81,6 +94,7 @@ class Board:
         if len(cells) != N_CELLS:
             return False
         self.cells, self.shape = cells, img.shape[:2]
+        self.mm_per_px = self._scale()
         return True
 
     def cell_of(self, box, shape=None):
@@ -104,6 +118,14 @@ class Board:
                 best, best_a = i + 1, a
         return best
 
+    def to_mm(self, px, shape=None):
+        """Longueur en pixels (dans une image de taille `shape`) -> mm ; None sans planche."""
+        if self.mm_per_px is None or px is None:
+            return None
+        if shape is not None and self.shape is not None:
+            px *= self.shape[1] / shape[1]  # ramené à la taille de l'image de repérage
+        return px * self.mm_per_px
+
     def save(self, path=FILE):
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp")
@@ -126,3 +148,23 @@ class Board:
             cv2.putText(vis, str(i + 1), (cx - 10, cy + 10), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 0), 6)
             cv2.putText(vis, str(i + 1), (cx - 10, cy + 10), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (255, 255, 255), 2)
         return vis
+
+
+def object_size(w, h, axis, ratio=0.25):
+    """(longueur, largeur) d'un objet allongé à partir de son carré YOLO (w, h) et de son axe (degrés).
+
+    Le carré d'un objet L x l tourné de a vaut w = L|cos a| + l|sin a|, h = L|sin a| + l|cos a| : on résout.
+    Près de 45° le système ne se résout pas (w ≈ h) : on prend alors le rapport largeur/longueur `ratio`
+    (vu sur les images précédentes, sinon 0,25). Renvoie aussi True si la mesure est fiable (pour apprendre `ratio`).
+    """
+    if axis is None:
+        return max(w, h), min(w, h), False
+    c, s = abs(math.cos(math.radians(axis))), abs(math.sin(math.radians(axis)))
+    d = c * c - s * s
+    if abs(d) > 0.35:  # à moins de ~35° de l'horizontale ou de la verticale
+        L, l = (w * c - h * s) / d, (h * c - w * s) / d
+        if L > 0:
+            l = min(max(l, 0.0), L)
+            return L, l, abs(d) > 0.5
+    L = (w + h) / ((c + s) * (1 + ratio))
+    return L, ratio * L, False

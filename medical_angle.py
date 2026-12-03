@@ -14,8 +14,10 @@ En rouge au-delà de --alert degrés de rotation.
             b = les repérer de nouveau (à faire si la caméra ou la planche a bougé).
 
 Métadonnées de chaque objet : MedObject.meta, ex.
-    {"objet": "seringue", "angle": 50.0, "rot": 3.2, "x": 52, "y": 105, "case": 3, "conf": 0.91}
-(x, y = centre en pixels ; angle = axe en degrés ; case = None hors planche ou planche non repérée). Une ligne est écrite dans
+    {"objet": "seringue", "angle": 50.0, "rot": 3.2, "x": 52, "y": 105, "case": 3,
+     "longueur_mm": 120, "largeur_mm": 25, "conf": 0.91}
+(x, y = centre en pixels ; angle = axe en degrés ; case = None hors planche ou planche non repérée ;
+taille approximative en mm, échelle tirée de la planche de 390 x 268 mm, None tant qu'elle n'est pas repérée). Une ligne est écrite dans
 le terminal quand un objet change de case, sinon au plus une fois par --print-every secondes.
 
     python medical_angle.py --source 0                  # webcam (rs = RealSense, ou vidéo)
@@ -37,7 +39,7 @@ import torch
 from ultralytics import YOLO
 
 import camera
-from board import Board
+from board import Board, object_size
 from track_medical import Faces, on_head
 from tracking import box_corners, make_reference, orb_rotation, square_mask, wrap180
 from yolo_test import IMAGES, stills
@@ -93,6 +95,8 @@ class MedObject:
         self.src, self.miss = "", 0
         self.name, self.cell, self.conf = name or str(cls), None, 0.0
         self.printed_cell, self.printed_at = None, 0.0
+        self.size = None                    # (longueur, largeur) en mm, approximative
+        self.ratios = deque(maxlen=30)      # largeur / longueur vues quand la mesure est fiable
         self.recent = deque(maxlen=WINDOW)
 
     @property
@@ -103,7 +107,22 @@ class MedObject:
         x1, y1, x2, y2 = self.box
         r = lambda v: None if v is None else round(float(v), 1)
         return {"objet": self.name, "angle": r(self.axis), "rot": r(self.delta),
-                "x": int((x1 + x2) / 2), "y": int((y1 + y2) / 2), "case": self.cell, "conf": round(self.conf, 2)}
+                "x": int((x1 + x2) / 2), "y": int((y1 + y2) / 2), "case": self.cell,
+                "longueur_mm": None if self.size is None else round(self.size[0]),
+                "largeur_mm": None if self.size is None else round(self.size[1]), "conf": round(self.conf, 2)}
+
+    def measure(self, board, shape):
+        """Taille approximative en mm (carré YOLO + axe, échelle donnée par la planche)."""
+        if self.box is None or board.mm_per_px is None:
+            self.size = None
+            return
+        x1, y1, x2, y2 = self.box
+        w, h = board.to_mm(x2 - x1, shape), board.to_mm(y2 - y1, shape)
+        ratio = float(np.median(self.ratios)) if self.ratios else 0.25
+        L, l, sure = object_size(w, h, self.axis, ratio)
+        if sure and L > 0:
+            self.ratios.append(l / L)
+        self.size = (L, l)
 
     def describe(self, board_ok=True, rot=True):
         m = self.meta
@@ -111,7 +130,8 @@ class MedObject:
         rot = "" if (not rot or m["rot"] is None) else f" (rot {m['rot']:+.1f})"
         case = "case ? (planche non repérée)" if not board_ok else (
             "hors planche" if m["case"] is None else f"case {m['case']}")
-        return f"{m['objet']} angle {angle} deg{rot}, x: {m['x']}, y: {m['y']}, {case}"
+        size = "" if m["longueur_mm"] is None else f", taille ~{m['longueur_mm']}x{m['largeur_mm']} mm"
+        return f"{m['objet']} angle {angle} deg{rot}, x: {m['x']}, y: {m['y']}, {case}{size}"
 
     def set_reference(self, frame, box, axis):
         # points ORB pris dans une bande le long de l'axe, pas dans les coins du carré (= fond, qui ne tourne pas)
@@ -231,6 +251,7 @@ def main():
                 continue
             seen = o.miss == 0
             o.cell = board.cell_of(o.box, frame.shape) if board.ok else None
+            o.measure(board if board.ok else Board(), frame.shape)
             now_s = time.monotonic()
             if seen and is_stream and (o.cell != o.printed_cell or now_s - o.printed_at >= args.print_every):
                 print(o.describe(board.ok))
